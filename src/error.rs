@@ -35,7 +35,7 @@ impl From<windows::core::Error> for Error {
 }
 
 /// `Os("<what>: <error text>")`.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub(crate) fn os(what: &str, e: impl fmt::Display) -> Error {
     Error::Os(format!("{what}: {e}"))
 }

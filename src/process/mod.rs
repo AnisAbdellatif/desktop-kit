@@ -1,11 +1,18 @@
-//! Running processes (Windows): list with details, kill with or without children. Other
-//! systems get `Unsupported`; the pure parts (`cpu_percent`, tree walking) work everywhere.
+//! Running processes (Windows, Linux): list with details, kill with or without children. Other
+//! systems get `Unsupported`; the pure parts (`cpu_percent`, tree walking, `/proc` parsing) work
+//! everywhere.
 
 #[cfg(windows)]
 mod query;
 mod tree;
 #[cfg(windows)]
 mod windows;
+
+// The parsers are pure, so they are also compiled (and tested) on hosts that never run them.
+#[cfg(any(target_os = "linux", test))]
+mod linux;
+#[cfg(all(target_os = "linux", feature = "system"))]
+pub(crate) use linux::parse_passwd;
 
 use crate::Result;
 
@@ -18,11 +25,11 @@ pub struct ProcessInfo {
     pub name: String,
     pub cmdline: Option<String>,
     pub session: Option<u32>,
-    /// `DOMAIN\user`.
+    /// `DOMAIN\user` on Windows, the account name on Linux.
     pub user: Option<String>,
     /// Kernel + user time in milliseconds.
     pub cpu_ms: Option<u64>,
-    /// Working set in bytes.
+    /// Working set (Windows) or resident set (Linux) in bytes.
     pub memory: Option<u64>,
     /// Start time, unix seconds.
     pub started: Option<u64>,
@@ -35,9 +42,17 @@ pub fn list() -> Result<Vec<ProcessInfo>> {
 }
 
 /// All running processes.
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 pub fn list() -> Result<Vec<ProcessInfo>> {
-    Err(crate::Error::Unsupported("listing processes needs Windows"))
+    linux::list()
+}
+
+/// All running processes.
+#[cfg(not(any(windows, target_os = "linux")))]
+pub fn list() -> Result<Vec<ProcessInfo>> {
+    Err(crate::Error::Unsupported(
+        "listing processes needs Windows or Linux",
+    ))
 }
 
 /// Terminates `pid` (exit code 1); with `tree`, its descendants first. `NotFound` if it is gone.
@@ -46,10 +61,18 @@ pub fn kill(pid: u32, tree: bool) -> Result<()> {
     windows::kill(pid, tree)
 }
 
-/// Terminates `pid` (exit code 1); with `tree`, its descendants first. `NotFound` if it is gone.
-#[cfg(not(windows))]
+/// Terminates `pid` (SIGKILL); with `tree`, its descendants first. `NotFound` if it is gone.
+#[cfg(target_os = "linux")]
+pub fn kill(pid: u32, tree: bool) -> Result<()> {
+    linux::kill(pid, tree)
+}
+
+/// Terminates `pid`; with `tree`, its descendants first. `NotFound` if it is gone.
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn kill(_pid: u32, _tree: bool) -> Result<()> {
-    Err(crate::Error::Unsupported("killing processes needs Windows"))
+    Err(crate::Error::Unsupported(
+        "killing processes needs Windows or Linux",
+    ))
 }
 
 /// CPU use between two `cpu_ms` readings `wall_ms` apart, as a percentage of all `cpus` (100 = every
@@ -97,7 +120,7 @@ mod tests {
         assert_eq!(unix_secs(116_444_736_000_000_000), None);
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     #[test]
     fn other_systems_are_unsupported() {
         assert!(matches!(list(), Err(crate::Error::Unsupported(_))));

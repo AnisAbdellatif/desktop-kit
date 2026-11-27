@@ -1,4 +1,5 @@
-//! Whether the interactive session is usable, and the Windows session/desktop ids.
+//! Whether the interactive session is usable; the Windows session/desktop ids and the Linux
+//! graphical login.
 
 /// Lock state of the interactive session.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,8 +18,13 @@ pub(crate) use windows::desktop_name;
 #[cfg(windows)]
 pub use windows::{console_session_id, current_session_id, input_desktop_name, state};
 
-/// Lock state of the interactive session; always `Unknown` off Windows.
-#[cfg(not(windows))]
+#[cfg(any(target_os = "linux", test))]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::{Graphical, graphical, state};
+
+/// Lock state of the interactive session; always `Unknown` off Windows and Linux.
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn state() -> SessionState {
     SessionState::Unknown
 }

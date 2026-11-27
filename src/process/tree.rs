@@ -7,7 +7,7 @@ pub(crate) type Row = (u32, u32, Option<u64>);
 
 /// `root` and its descendants, deepest first, `root` last. A child must not have started before
 /// its parent (a recycled parent pid would otherwise adopt strangers); unknown times pass.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 pub(crate) fn descendants(rows: &[Row], root: u32) -> Vec<u32> {
     let mut seen = HashSet::from([root]);
     let mut out = Vec::new();

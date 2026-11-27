@@ -16,7 +16,7 @@ pub mod session;
 pub mod system;
 #[cfg(feature = "uia")]
 pub mod uia;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub mod window;
 
 pub use error::{Error, Result};

@@ -19,16 +19,7 @@ use windows::core::PWSTR;
 use crate::session::current_session_id;
 use crate::{Error, Result, error};
 
-/// Whose token to launch with.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Who {
-    /// The logged-in user's regular (filtered) token.
-    User,
-    /// The user's elevated token; only for administrators.
-    Admin,
-    /// A copy of our own token (SYSTEM).
-    System,
-}
+pub use super::Who;
 
 /// A Windows handle that is closed on drop.
 #[derive(Debug)]

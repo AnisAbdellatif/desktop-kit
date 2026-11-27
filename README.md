@@ -20,9 +20,9 @@ Not on crates.io yet; depend on a tag:
 
 ```toml
 [dependencies]
-desktop-kit = { git = "https://github.com/AnisAbdellatif/desktop-kit", tag = "v0.2.0" }
+desktop-kit = { git = "https://github.com/AnisAbdellatif/desktop-kit", tag = "v0.3.0" }
 # with UI Automation and the SYSTEM-only parts:
-# desktop-kit = { git = "...", tag = "v0.2.0", features = ["uac"] }
+# desktop-kit = { git = "...", tag = "v0.3.0", features = ["uac"] }
 ```
 
 ```rust
@@ -42,13 +42,13 @@ let png = image::encode_png(&image::downscale_box(&frame, 1280))?;
 | `image` | RGBA `Frame`, PNG encode, box downscale, gray, change ratio, base64 (pure) | yes | yes | yes |
 | `capture` | `grab(Rect)`, `virtual_screen()` | GDI `BitBlt` | X11 `GetImage` (not Wayland) | `Unsupported` |
 | `display` | `list`, `set` (resolution, primary), `set_dpi_aware` | GDI | `xrandr` | empty list / `Unsupported` |
-| `session` | `state()`, `input_desktop_name()`, `console_session_id()`, `current_session_id()` | yes | `state()` is `Unknown` | `state()` is `Unknown` |
+| `session` | `state()`, `input_desktop_name()`, `console_session_id()`, `current_session_id()`; Linux: `graphical()` (the active local login via `loginctl`, with its environment) | yes | `state()` (logind `LockedHint`), `graphical()` | `state()` is `Unknown` |
 | `input` | `type_text`, `tap` | `SendInput` | no | no |
 | `keyboard` | `foreground_hkl`, `layouts`, `set_layout` | yes | no | no |
-| `window` | `list`, `info`, `foreground`, `focus`, `act`, `process_name` | yes | no | no |
-| `process` | `list` (pid, parent, name, command line, session, user, CPU time, memory, start), `kill` (optionally with children), `cpu_percent` (pure) | yes | `Unsupported` | `Unsupported` |
+| `window` | `list`, `info`, `foreground`, `focus`, `act`, `process_name` | yes | EWMH (`hwnd` = X window id; not Wayland) | no |
+| `process` | `list` (pid, parent, name, command line, session, user, CPU time, memory, start), `kill` (optionally with children), `cpu_percent` (pure) | yes | `/proc`, `SIGKILL` | `Unsupported` |
 | `uia` (feature) | `Ui`, `tree`, `act` over UI Automation; the tree shaping is pure | COM | shaping only | shaping only |
-| `system` (feature) | `desktop`, `token`, `spawn`, `cmdline` | yes | `cmdline` only | `cmdline` only |
+| `system` (feature) | `desktop`, `token`, `spawn`, `cmdline` | yes | `token` (an `Identity`: uid, gid, env), `spawn` (as root or the session user, with its environment), `cmdline` | `cmdline` only |
 | `system::uac` (feature) | find, inspect and answer the UAC consent prompt | yes | parsing only | parsing only |
 
 Coordinates are physical pixels; call `display::set_dpi_aware()` once at startup on Windows.
@@ -68,7 +68,8 @@ prints the bare message, so `to_string()` is a ready user-facing string.
 ## Security
 
 `system` and `uac` only work when the process runs as SYSTEM in the target session
-(SeTcbPrivilege, access to the input desktop and to other users' tokens). They hand out the
+(SeTcbPrivilege, access to the input desktop and to other users' tokens); on Linux, as root
+(`spawn` drops to the user with `initgroups`/`setgid`/`setuid`). They hand out the
 user's elevated token without a prompt and can click "Yes" on UAC prompts. Never enable them in
 a program that runs as the user, and put any program that does enable them behind
 authentication. Credential prompts (UAC asking for a password) are detected: `allow` is refused, `deny` dismisses them; a password is never
