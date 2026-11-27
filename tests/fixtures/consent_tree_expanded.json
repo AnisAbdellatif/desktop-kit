@@ -1,0 +1,184 @@
+{
+ "children": [
+  {
+   "class": "TextBlock",
+   "enabled": true,
+   "height": 16,
+   "id": "UACTrustBand",
+   "name": "User Account Control",
+   "role": "Text",
+   "width": 386,
+   "x": 309,
+   "y": 213
+  },
+  {
+   "class": "Button",
+   "enabled": true,
+   "height": 32,
+   "id": "CloseButton",
+   "name": "Close",
+   "role": "Button",
+   "width": 32,
+   "x": 707,
+   "y": 197
+  },
+  {
+   "children": [
+    {
+     "class": "TextBlock",
+     "enabled": true,
+     "height": 54,
+     "id": "UACTrustBand",
+     "name": "Do you want to allow this app to make changes to your device?",
+     "role": "Text",
+     "width": 406,
+     "x": 309,
+     "y": 245
+    },
+    {
+     "class": "TextBlock",
+     "enabled": true,
+     "height": 24,
+     "id": "ProgramName",
+     "name": "Windows Command Processor",
+     "role": "Text",
+     "width": 354,
+     "x": 361,
+     "y": 339
+    },
+    {
+     "class": "TextBlock",
+     "enabled": true,
+     "height": 19,
+     "id": "PublisherNameLine",
+     "name": "Verified publisher: Microsoft Windows",
+     "role": "Text",
+     "width": 406,
+     "x": 309,
+     "y": 391
+    },
+    {
+     "class": "TextBlock",
+     "enabled": true,
+     "height": 19,
+     "id": "ExpandedTextLine",
+     "name": "Program location: \"C:\\Windows\\system32\\cmd.exe\"",
+     "role": "Text",
+     "width": 406,
+     "x": 309,
+     "y": 410
+    },
+    {
+     "children": [
+      {
+       "class": "TextBlock",
+       "enabled": true,
+       "height": 19,
+       "id": "PublisherCertLink",
+       "name": "Show information about the publisher’s certificate",
+       "role": "Text",
+       "width": 308,
+       "x": 310,
+       "y": 436
+      }
+     ],
+     "class": "Hyperlink",
+     "enabled": true,
+     "height": 34,
+     "id": "PublisherCertificateLink",
+     "name": "Show information about the publisher’s certificate",
+     "role": "Hyperlink",
+     "width": 332,
+     "x": 298,
+     "y": 429
+    },
+    {
+     "children": [
+      {
+       "class": "TextBlock",
+       "enabled": true,
+       "height": 19,
+       "id": "UACSettingsLinkText",
+       "name": "Change when these notifications appear",
+       "role": "Text",
+       "width": 248,
+       "x": 310,
+       "y": 470
+      }
+     ],
+     "class": "Hyperlink",
+     "enabled": true,
+     "height": 34,
+     "id": "UACSettingLink",
+     "name": "Change when these notifications appear",
+     "role": "Hyperlink",
+     "width": 272,
+     "x": 298,
+     "y": 463
+    },
+    {
+     "children": [
+      {
+       "class": "TextBlock",
+       "enabled": true,
+       "height": 19,
+       "name": "Hide details",
+       "role": "Text",
+       "width": 73,
+       "x": 310,
+       "y": 526
+      }
+     ],
+     "class": "Hyperlink",
+     "enabled": true,
+     "focused": true,
+     "height": 34,
+     "id": "ShowHideDetails",
+     "name": "Hide details",
+     "role": "Hyperlink",
+     "width": 97,
+     "x": 298,
+     "y": 519
+    }
+   ],
+   "class": "ScrollViewer",
+   "enabled": true,
+   "height": 349,
+   "role": "Pane",
+   "width": 454,
+   "x": 285,
+   "y": 229
+  },
+  {
+   "class": "Button",
+   "enabled": true,
+   "height": 32,
+   "id": "OkButton",
+   "name": "Yes",
+   "role": "Button",
+   "width": 203,
+   "x": 309,
+   "y": 602
+  },
+  {
+   "class": "Button",
+   "enabled": true,
+   "height": 32,
+   "id": "CancelButton",
+   "name": "No",
+   "role": "Button",
+   "width": 195,
+   "x": 520,
+   "y": 602
+  }
+ ],
+ "class": "Credential Dialog Xaml Host",
+ "enabled": true,
+ "focused": true,
+ "height": 463,
+ "name": "User Account Control",
+ "role": "Window",
+ "width": 456,
+ "x": 284,
+ "y": 196
+}

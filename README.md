@@ -1,0 +1,94 @@
+# desktop-kit
+
+OS calls for remote-desktop helpers and desktop agents, in one Rust crate (`desktop-kit`, imported
+as `desktop_kit`): screen capture, displays, windows, keyboard input and layouts, UI Automation,
+and launching processes as SYSTEM in a user's session, including answering UAC prompts.
+
+It is a library of plain function calls with plain return types. It has no transport, no auth, no
+JSON API, no policy and no threads. Your program keeps its own binary, protocol and decisions.
+
+Used by [CometDesk](https://github.com/AnisAbdellatif/cometdesk)'s agent and by an in-guest helper
+for driving Windows VMs.
+
+Edition 2024, MSRV 1.88, MIT.
+
+## Install
+
+Not on crates.io yet; depend on a tag:
+
+```toml
+[dependencies]
+desktop-kit = { git = "https://github.com/AnisAbdellatif/desktop-kit", tag = "v0.1.0" }
+# with UI Automation and the SYSTEM-only parts:
+# desktop-kit = { git = "...", tag = "v0.1.0", features = ["uac"] }
+```
+
+```rust
+use desktop_kit::{capture, image, session};
+
+if session::state() == session::SessionState::Locked {
+    return Err(desktop_kit::Error::Locked);
+}
+let frame = capture::grab(capture::virtual_screen())?;
+let png = image::encode_png(&image::downscale_box(&frame, 1280))?;
+```
+
+## Modules
+
+| module | what | Windows | Linux (X11) | macOS |
+| --- | --- | --- | --- | --- |
+| `image` | RGBA `Frame`, PNG encode, box downscale, gray, change ratio, base64 (pure) | yes | yes | yes |
+| `capture` | `grab(Rect)`, `virtual_screen()` | GDI `BitBlt` | X11 `GetImage` (not Wayland) | `Unsupported` |
+| `display` | `list`, `set` (resolution, primary), `set_dpi_aware` | GDI | `xrandr` | empty list / `Unsupported` |
+| `session` | `state()`, `input_desktop_name()`, `console_session_id()`, `current_session_id()` | yes | `state()` is `Unknown` | `state()` is `Unknown` |
+| `input` | `type_text`, `tap` | `SendInput` | no | no |
+| `keyboard` | `foreground_hkl`, `layouts`, `set_layout` | yes | no | no |
+| `window` | `list`, `info`, `foreground`, `focus`, `act`, `process_name` | yes | no | no |
+| `uia` (feature) | `Ui`, `tree`, `act` over UI Automation; the tree shaping is pure | COM | shaping only | shaping only |
+| `system` (feature) | `desktop`, `token`, `spawn`, `cmdline` | yes | `cmdline` only | `cmdline` only |
+| `system::uac` (feature) | find, inspect and answer the UAC consent prompt | yes | parsing only | parsing only |
+
+Coordinates are physical pixels; call `display::set_dpi_aware()` once at startup on Windows.
+
+Errors are one enum, `desktop_kit::Error`: `Locked`, `NotFound`, `Unsupported`, `Os`. `Display`
+prints the bare message, so `to_string()` is a ready user-facing string.
+
+## Features
+
+| feature | default | adds |
+| --- | --- | --- |
+| (none) | yes | `image`, `capture`, `display`, `session`, `input`, `keyboard`, `window` |
+| `uia` | no | `uia`; pulls `serde` |
+| `system` | no | `system::{desktop, token, spawn, cmdline}` |
+| `uac` | no | `system::uac`; implies `system` and `uia` |
+
+## Security
+
+`system` and `uac` only work when the process runs as SYSTEM in the target session
+(SeTcbPrivilege, access to the input desktop and to other users' tokens). They hand out the
+user's elevated token without a prompt and can click "Yes" on UAC prompts. Never enable them in
+a program that runs as the user, and put any program that does enable them behind
+authentication. Credential prompts (UAC asking for a password) are detected and refused, never
+filled in.
+
+## Status
+
+Early. The API may change between 0.x tags. Windows and X11 code is exercised by its consumers on
+real machines; the crate's own tests cover the pure parts only.
+
+## Development
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-features
+cargo xwin clippy --target x86_64-pc-windows-msvc --all-features -- -D warnings  # also aarch64, no features
+cargo clippy --target x86_64-unknown-linux-musl -- -D warnings                   # X11 code
+```
+
+The Windows code can be checked from macOS or Linux with
+[`cargo-xwin`](https://github.com/rust-cross/cargo-xwin).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

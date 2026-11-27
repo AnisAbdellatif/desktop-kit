@@ -1,0 +1,125 @@
+{
+ "children": [
+  {
+   "class": "TextBlock",
+   "enabled": true,
+   "height": 16,
+   "id": "UACTrustBand",
+   "name": "User Account Control",
+   "role": "Text",
+   "width": 386,
+   "x": 309,
+   "y": 213
+  },
+  {
+   "class": "Button",
+   "enabled": true,
+   "height": 32,
+   "id": "CloseButton",
+   "name": "Close",
+   "role": "Button",
+   "width": 32,
+   "x": 707,
+   "y": 197
+  },
+  {
+   "children": [
+    {
+     "class": "TextBlock",
+     "enabled": true,
+     "height": 54,
+     "id": "UACTrustBand",
+     "name": "Do you want to allow this app to make changes to your device?",
+     "role": "Text",
+     "width": 406,
+     "x": 309,
+     "y": 245
+    },
+    {
+     "class": "TextBlock",
+     "enabled": true,
+     "height": 24,
+     "id": "ProgramName",
+     "name": "Windows Command Processor",
+     "role": "Text",
+     "width": 354,
+     "x": 361,
+     "y": 339
+    },
+    {
+     "class": "TextBlock",
+     "enabled": true,
+     "height": 19,
+     "id": "PublisherNameLine",
+     "name": "Verified publisher: Microsoft Windows",
+     "role": "Text",
+     "width": 406,
+     "x": 309,
+     "y": 391
+    },
+    {
+     "children": [
+      {
+       "class": "TextBlock",
+       "enabled": true,
+       "height": 19,
+       "name": "Show more details",
+       "role": "Text",
+       "width": 114,
+       "x": 310,
+       "y": 439
+      }
+     ],
+     "class": "Hyperlink",
+     "enabled": true,
+     "height": 34,
+     "id": "ShowHideDetails",
+     "name": "Show more details",
+     "role": "Hyperlink",
+     "width": 138,
+     "x": 298,
+     "y": 432
+    }
+   ],
+   "class": "ScrollViewer",
+   "enabled": true,
+   "height": 262,
+   "role": "Pane",
+   "width": 454,
+   "x": 285,
+   "y": 229
+  },
+  {
+   "class": "Button",
+   "enabled": true,
+   "height": 32,
+   "id": "OkButton",
+   "name": "Yes",
+   "role": "Button",
+   "width": 203,
+   "x": 309,
+   "y": 515
+  },
+  {
+   "class": "Button",
+   "enabled": true,
+   "focused": true,
+   "height": 32,
+   "id": "CancelButton",
+   "name": "No",
+   "role": "Button",
+   "width": 195,
+   "x": 520,
+   "y": 515
+  }
+ ],
+ "class": "Credential Dialog Xaml Host",
+ "enabled": true,
+ "focused": true,
+ "height": 376,
+ "name": "User Account Control",
+ "role": "Window",
+ "width": 456,
+ "x": 284,
+ "y": 196
+}
