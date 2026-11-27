@@ -64,8 +64,9 @@ pub fn inspect(ui: &Ui, hwnd: i64) -> Result<Consent> {
 
 /// Clicks Yes (`allow`) or No by AutomationId, then waits up to 5 s for the Default desktop
 /// and returns the input desktop's name ("Default" when the prompt is gone).
+/// Allowing a credentials prompt is refused (it needs a password); denying one works.
 pub fn answer(ui: &Ui, hwnd: i64, allow: bool) -> Result<String> {
-    if inspect(ui, hwnd)?.prompt_kind == "credentials" {
+    if allow && inspect(ui, hwnd)?.prompt_kind == "credentials" {
         return Err(Error::Unsupported(
             "UAC asks for credentials; not supported",
         ));

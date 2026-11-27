@@ -20,9 +20,9 @@ Not on crates.io yet; depend on a tag:
 
 ```toml
 [dependencies]
-desktop-kit = { git = "https://github.com/AnisAbdellatif/desktop-kit", tag = "v0.1.0" }
+desktop-kit = { git = "https://github.com/AnisAbdellatif/desktop-kit", tag = "v0.1.1" }
 # with UI Automation and the SYSTEM-only parts:
-# desktop-kit = { git = "...", tag = "v0.1.0", features = ["uac"] }
+# desktop-kit = { git = "...", tag = "v0.1.1", features = ["uac"] }
 ```
 
 ```rust
@@ -70,7 +70,7 @@ prints the bare message, so `to_string()` is a ready user-facing string.
 (SeTcbPrivilege, access to the input desktop and to other users' tokens). They hand out the
 user's elevated token without a prompt and can click "Yes" on UAC prompts. Never enable them in
 a program that runs as the user, and put any program that does enable them behind
-authentication. Credential prompts (UAC asking for a password) are detected and refused, never
+authentication. Credential prompts (UAC asking for a password) are detected: `allow` is refused, `deny` dismisses them; a password is never
 filled in.
 
 ## Status
