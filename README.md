@@ -1,5 +1,7 @@
 # desktop-kit
 
+[![CI](https://github.com/AnisAbdellatif/desktop-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/AnisAbdellatif/desktop-kit/actions/workflows/ci.yml)
+
 OS calls for remote-desktop helpers and desktop agents, in one Rust crate (`desktop-kit`, imported
 as `desktop_kit`): screen capture, displays, windows, keyboard input and layouts, UI Automation,
 and launching processes as SYSTEM in a user's session, including answering UAC prompts.
