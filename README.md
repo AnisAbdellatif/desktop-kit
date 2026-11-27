@@ -20,9 +20,9 @@ Not on crates.io yet; depend on a tag:
 
 ```toml
 [dependencies]
-desktop-kit = { git = "https://github.com/AnisAbdellatif/desktop-kit", tag = "v0.1.1" }
+desktop-kit = { git = "https://github.com/AnisAbdellatif/desktop-kit", tag = "v0.2.0" }
 # with UI Automation and the SYSTEM-only parts:
-# desktop-kit = { git = "...", tag = "v0.1.1", features = ["uac"] }
+# desktop-kit = { git = "...", tag = "v0.2.0", features = ["uac"] }
 ```
 
 ```rust
@@ -46,6 +46,7 @@ let png = image::encode_png(&image::downscale_box(&frame, 1280))?;
 | `input` | `type_text`, `tap` | `SendInput` | no | no |
 | `keyboard` | `foreground_hkl`, `layouts`, `set_layout` | yes | no | no |
 | `window` | `list`, `info`, `foreground`, `focus`, `act`, `process_name` | yes | no | no |
+| `process` | `list` (pid, parent, name, command line, session, user, CPU time, memory, start), `kill` (optionally with children), `cpu_percent` (pure) | yes | `Unsupported` | `Unsupported` |
 | `uia` (feature) | `Ui`, `tree`, `act` over UI Automation; the tree shaping is pure | COM | shaping only | shaping only |
 | `system` (feature) | `desktop`, `token`, `spawn`, `cmdline` | yes | `cmdline` only | `cmdline` only |
 | `system::uac` (feature) | find, inspect and answer the UAC consent prompt | yes | parsing only | parsing only |
@@ -59,7 +60,7 @@ prints the bare message, so `to_string()` is a ready user-facing string.
 
 | feature | default | adds |
 | --- | --- | --- |
-| (none) | yes | `image`, `capture`, `display`, `session`, `input`, `keyboard`, `window` |
+| (none) | yes | `image`, `capture`, `display`, `session`, `input`, `keyboard`, `window`, `process` |
 | `uia` | no | `uia`; pulls `serde` |
 | `system` | no | `system::{desktop, token, spawn, cmdline}` |
 | `uac` | no | `system::uac`; implies `system` and `uia` |

@@ -10,6 +10,7 @@ pub mod image;
 pub mod input;
 #[cfg(windows)]
 pub mod keyboard;
+pub mod process;
 pub mod session;
 #[cfg(feature = "system")]
 pub mod system;
