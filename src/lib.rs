@@ -8,7 +8,7 @@ pub mod display;
 pub mod image;
 #[cfg(windows)]
 pub mod input;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub mod keyboard;
 pub mod process;
 pub mod session;

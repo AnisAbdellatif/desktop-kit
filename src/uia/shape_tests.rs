@@ -101,3 +101,35 @@ fn role_names_cover_the_known_range() {
     assert_eq!(role_name(49999), "Unknown49999");
     assert_eq!(role_name(50041), "Unknown50041");
 }
+
+#[test]
+fn atspi_roles() {
+    assert_eq!(atspi_role("push button"), "Button");
+    assert_eq!(atspi_role("password text"), "Edit");
+    assert_eq!(atspi_role("dialog"), "Window");
+    assert_eq!(atspi_role("page tab list"), "Tab");
+    assert_eq!(atspi_role("status bar"), "StatusBar");
+    assert_eq!(atspi_role("tool tip"), "ToolTip");
+    assert_eq!(atspi_role("table cell"), "TableCell");
+    assert_eq!(atspi_role(""), "");
+}
+
+#[test]
+fn state_bits() {
+    let w = [1 << 8 | 1 << 12, 1 << 1]; // ENABLED, FOCUSED, and bit 33
+    assert!(state_bit(&w, 8) && state_bit(&w, 12) && state_bit(&w, 33));
+    assert!(!state_bit(&w, 25) && !state_bit(&w, 64));
+}
+
+#[test]
+fn frame_picking() {
+    let f = |v: &[(&str, bool)]| -> Vec<(String, bool)> {
+        v.iter().map(|(n, a)| (n.to_string(), *a)).collect()
+    };
+    let fr = f(&[("a", true), ("b", false)]);
+    assert_eq!(pick_frame("b", &fr), Some(1));
+    assert_eq!(pick_frame("zzz", &fr), Some(0));
+    assert_eq!(pick_frame("", &f(&[("a", false), ("b", true)])), Some(1));
+    assert_eq!(pick_frame("x", &f(&[("a", false), ("b", false)])), Some(0));
+    assert_eq!(pick_frame("x", &[]), None);
+}

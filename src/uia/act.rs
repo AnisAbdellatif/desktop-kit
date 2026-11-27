@@ -1,39 +1,8 @@
 use windows::Win32::UI::Accessibility::*;
 use windows::core::{BSTR, Interface};
 
-use super::shape::{self, Candidate, Props, Query};
+use super::shape::{self, Act, ActError, Props, Query};
 use super::ui::Ui;
-use crate::Error;
-
-/// What to do to the element a query found.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Act {
-    Invoke,
-    Focus,
-    SetValue(String),
-    Toggle,
-    Select,
-    Expand,
-    Collapse,
-}
-
-/// Why `act` did nothing.
-#[derive(Debug)]
-pub enum ActError {
-    /// Nothing matched; up to 20 named elements to pick from.
-    NoMatch {
-        candidates: Vec<Candidate>,
-    },
-    /// The element lacks the UIA pattern named here (`Invoke`, `Value`, `Toggle`, ...).
-    Unsupported(&'static str),
-    Kit(Error),
-}
-
-impl From<Error> for ActError {
-    fn from(e: Error) -> ActError {
-        ActError::Kit(e)
-    }
-}
 
 fn kit(e: windows::core::Error) -> ActError {
     ActError::Kit(e.into())

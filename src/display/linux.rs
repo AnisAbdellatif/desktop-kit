@@ -62,6 +62,12 @@ pub(super) fn parse(text: &str, scale: u32) -> Vec<Monitor> {
             m.display.modes.push((w, h));
         }
     }
+    // Some setups mark no output primary; the first one counts then.
+    if !monitors.iter().any(|m| m.display.primary)
+        && let Some(m) = monitors.first_mut()
+    {
+        m.display.primary = true;
+    }
     for m in &mut monitors {
         m.display.modes = tidy(std::mem::take(&mut m.display.modes));
     }
@@ -117,5 +123,17 @@ DP-2 connected (normal left)
         assert_eq!((m[0].name.as_str(), m[0].display.primary), ("DP-1", true));
         assert_eq!(m[0].display.modes, [(2560, 1440), (1920, 1080)]);
         assert_eq!((m[1].display.x, m[1].display.modes.len()), (2560, 2));
+    }
+
+    #[test]
+    fn first_output_is_primary_when_none_is() {
+        let m = parse(
+            "A connected 100x100+0+0\n   100x100 60.00\nB connected 100x100+100+0\n",
+            100,
+        );
+        assert_eq!(
+            m.iter().map(|m| m.display.primary).collect::<Vec<_>>(),
+            [true, false]
+        );
     }
 }

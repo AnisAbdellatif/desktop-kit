@@ -6,6 +6,38 @@
 
 use serde::Serialize;
 
+use crate::Error;
+
+/// What to do to the element a query found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Act {
+    Invoke,
+    Focus,
+    SetValue(String),
+    Toggle,
+    Select,
+    Expand,
+    Collapse,
+}
+
+/// Why `act` did nothing.
+#[derive(Debug)]
+pub enum ActError {
+    /// Nothing matched; up to 20 named elements to pick from.
+    NoMatch {
+        candidates: Vec<Candidate>,
+    },
+    /// The element lacks the pattern / interface named here (`Invoke`, `Value`, `Toggle`, ...).
+    Unsupported(&'static str),
+    Kit(Error),
+}
+
+impl From<Error> for ActError {
+    fn from(e: Error) -> ActError {
+        ActError::Kit(e)
+    }
+}
+
 /// Properties of one UI element.
 #[derive(Clone, Default, Debug)]
 pub struct Props {
@@ -123,6 +155,66 @@ pub fn role_name(id: i32) -> String {
         .ok()
         .and_then(|i| NAMES.get(i))
         .map_or_else(|| format!("Unknown{id}"), |s| s.to_string())
+}
+
+/// AT-SPI role name (`GetRoleName`, English, lower case) to the UIA-style role name.
+#[cfg_attr(windows, allow(dead_code))]
+pub fn atspi_role(name: &str) -> String {
+    match name {
+        "push button" | "toggle button" => "Button",
+        "text" | "entry" | "password text" | "terminal" => "Edit",
+        "document text" | "document frame" => "Document",
+        "frame" | "dialog" | "alert" | "window" => "Window",
+        "menu item" | "check menu item" | "radio menu item" => "MenuItem",
+        "menu" => "Menu",
+        "menu bar" => "MenuBar",
+        "check box" => "CheckBox",
+        "radio button" => "RadioButton",
+        "combo box" => "ComboBox",
+        "list" => "List",
+        "list item" => "ListItem",
+        "page tab" => "TabItem",
+        "page tab list" => "Tab",
+        "label" | "static" => "Text",
+        "tree" => "Tree",
+        "tree item" => "TreeItem",
+        "scroll bar" => "ScrollBar",
+        "slider" => "Slider",
+        "spin button" => "Spinner",
+        "tool bar" => "ToolBar",
+        _ => {
+            return name
+                .split([' ', '-'])
+                .filter(|w| !w.is_empty())
+                .map(|w| {
+                    let mut c = w.chars();
+                    c.next()
+                        .map(|f| f.to_uppercase().chain(c).collect::<String>())
+                        .unwrap_or_default()
+                })
+                .collect();
+        }
+    }
+    .into()
+}
+
+/// Bit `n` of an AT-SPI state set (`GetState`: little words of 32 bits).
+#[cfg_attr(windows, allow(dead_code))]
+pub fn state_bit(words: &[u32], n: u32) -> bool {
+    words
+        .get((n / 32) as usize)
+        .is_some_and(|w| w >> (n % 32) & 1 == 1)
+}
+
+/// Index of the window to use among `(name, active)` frames: name equals `title`, else the
+/// active one, else the first; `None` when there are no frames.
+#[cfg_attr(windows, allow(dead_code))]
+pub fn pick_frame(title: &str, frames: &[(String, bool)]) -> Option<usize> {
+    frames
+        .iter()
+        .position(|f| !title.is_empty() && f.0 == title)
+        .or_else(|| frames.iter().position(|f| f.1))
+        .or((!frames.is_empty()).then_some(0))
 }
 
 /// Roles whose value is worth reading in a tree dump.
