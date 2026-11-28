@@ -15,11 +15,25 @@ use crate::{Error, Result};
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
     fn AXIsProcessTrusted() -> u8;
+    fn AXIsProcessTrustedWithOptions(options: core_foundation::dictionary::CFDictionaryRef) -> u8;
 }
 
 /// Whether Accessibility is granted to this program (CGEventPost does nothing without it).
 pub fn trusted() -> bool {
     unsafe { AXIsProcessTrusted() != 0 }
+}
+
+/// Like `trusted`, but when missing makes macOS show its "would like to control this computer" prompt.
+pub fn request_trust() -> bool {
+    use core_foundation::base::TCFType;
+    use core_foundation::boolean::CFBoolean;
+    use core_foundation::dictionary::CFDictionary;
+    use core_foundation::string::CFString;
+    let opts = CFDictionary::from_CFType_pairs(&[(
+        CFString::new("AXTrustedCheckOptionPrompt"),
+        CFBoolean::true_value(),
+    )]);
+    unsafe { AXIsProcessTrustedWithOptions(opts.as_concrete_TypeRef()) != 0 }
 }
 
 fn check() -> Result<CGEventSource> {

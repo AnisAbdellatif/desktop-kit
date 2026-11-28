@@ -7,11 +7,17 @@ use crate::{Error, Result};
 #[link(name = "CoreGraphics", kind = "framework")]
 unsafe extern "C" {
     fn CGPreflightScreenCaptureAccess() -> bool;
+    fn CGRequestScreenCaptureAccess() -> bool;
 }
 
 /// Whether Screen Recording is granted to this program (no prompt).
 pub fn permitted() -> bool {
     unsafe { CGPreflightScreenCaptureAccess() }
+}
+
+/// Like `permitted`, but when missing makes macOS show its Screen Recording prompt.
+pub fn request() -> bool {
+    unsafe { CGRequestScreenCaptureAccess() }
 }
 
 /// The main display's real pixel size. `pixels_wide()` reports points in a scaled (HiDPI) mode,

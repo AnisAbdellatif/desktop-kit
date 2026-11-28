@@ -9,6 +9,6 @@ mod macos;
 mod windows;
 
 #[cfg(target_os = "macos")]
-pub use macos::{click, key, scroll, trusted, type_text};
+pub use macos::{click, key, request_trust, scroll, trusted, type_text};
 #[cfg(windows)]
 pub use windows::{tap, type_text};
