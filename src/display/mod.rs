@@ -16,7 +16,12 @@ mod linux;
 #[cfg(all(unix, not(target_os = "macos")))]
 use linux as sys;
 
-#[cfg(not(any(windows, all(unix, not(target_os = "macos")))))]
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+use macos as sys;
+
+#[cfg(not(any(windows, unix)))]
 mod sys {
     use super::*;
 

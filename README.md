@@ -40,14 +40,14 @@ let png = image::encode_png(&image::downscale_box(&frame, 1280))?;
 | module | what | Windows | Linux (X11) | macOS |
 | --- | --- | --- | --- | --- |
 | `image` | RGBA `Frame`, PNG encode, box downscale, gray, change ratio, base64 (pure) | yes | yes | yes |
-| `capture` | `grab(Rect)`, `virtual_screen()` | GDI `BitBlt` | X11 `GetImage` (not Wayland) | `Unsupported` |
-| `display` | `list`, `set` (resolution, primary), `set_dpi_aware` | GDI | `xrandr` (first output is primary when none is marked) | empty list / `Unsupported` |
+| `capture` | `grab(Rect)`, `virtual_screen()` | GDI `BitBlt` | X11 `GetImage` (not Wayland) | CoreGraphics, main display; `permitted()` (Screen Recording) |
+| `display` | `list`, `set` (resolution, primary), `set_dpi_aware` | GDI | `xrandr` (first output is primary when none is marked) | main display only (pixels, scale from backing scale); `set` is `Unsupported` |
 | `session` | `state()`, `input_desktop_name()`, `console_session_id()`, `current_session_id()`; Linux: `graphical()` (the active local login via `loginctl`, with its environment) | yes | `state()` (logind `LockedHint`), `graphical()` | `state()` is `Unknown` |
-| `input` | `type_text`, `tap` | `SendInput` | no | no |
+| `input` | Windows: `type_text`, `tap`; macOS: `trusted()`, `type_text`, `key("cmd-shift-4")`, `click(x, y, button, count)`, `scroll(x, y, clicks)` (pixels; needs Accessibility) | `SendInput` | no | CGEvent |
 | `keyboard` | `foreground_hkl`, `layouts`, `set_layout`; Linux: `xkb()` (layout, variant from `_XKB_RULES_NAMES`) | yes | `xkb()` | no |
-| `window` | `list`, `info`, `foreground`, `focus`, `act`, `process_name` | yes | EWMH (`hwnd` = X window id; not Wayland) | no |
+| `window` | `list`, `info`, `foreground`, `focus`, `act`, `process_name` | yes | EWMH (`hwnd` = X window id; not Wayland) | CoreGraphics list + Accessibility (`hwnd` = CGWindowID; main display; needs the Accessibility permission to focus / act, Screen Recording for titles) |
 | `process` | `list` (pid, parent, name, command line, session, user, CPU time, memory, start), `kill` (optionally with children), `cpu_percent` (pure) | yes | `/proc`, `SIGKILL` | libproc, `SIGKILL` (no command line or session) |
-| `uia` (feature) | `Ui`, `tree`, `act` over UI Automation (Windows, COM) or AT-SPI (Linux, D-Bus via zbus); the tree shaping is pure | COM | AT-SPI | shaping only |
+| `uia` (feature) | `Ui`, `tree`, `act` over UI Automation (Windows, COM) or AT-SPI (Linux, D-Bus via zbus) or AXUIElement (macOS); the tree shaping is pure | COM | AT-SPI | Accessibility API (needs the Accessibility permission) |
 | `system` (feature) | `desktop`, `token`, `spawn`, `cmdline` | yes | `token` (an `Identity`: uid, gid, env), `spawn` (as root or the session user, with its environment), `cmdline` | `cmdline` only |
 | `system::uac` (feature) | find, inspect and answer the UAC consent prompt | yes | parsing only | parsing only |
 
@@ -61,7 +61,7 @@ prints the bare message, so `to_string()` is a ready user-facing string.
 | feature | default | adds |
 | --- | --- | --- |
 | (none) | yes | `image`, `capture`, `display`, `session`, `input`, `keyboard`, `window`, `process` |
-| `uia` | no | `uia`; pulls `serde` |
+| `uia` | no | `uia`; pulls `serde` (and `zbus` on Linux only) |
 | `system` | no | `system::{desktop, token, spawn, cmdline}` |
 | `uac` | no | `system::uac`; implies `system` and `uia` |
 
