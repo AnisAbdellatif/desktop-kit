@@ -11,6 +11,8 @@ mod windows;
 // The parsers are pure, so they are also compiled (and tested) on hosts that never run them.
 #[cfg(any(target_os = "linux", test))]
 mod linux;
+#[cfg(target_os = "macos")]
+mod macos;
 #[cfg(all(target_os = "linux", feature = "system"))]
 pub(crate) use linux::parse_passwd;
 
@@ -48,7 +50,12 @@ pub fn list() -> Result<Vec<ProcessInfo>> {
 }
 
 /// All running processes.
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(target_os = "macos")]
+pub fn list() -> Result<Vec<ProcessInfo>> {
+    macos::list()
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 pub fn list() -> Result<Vec<ProcessInfo>> {
     Err(crate::Error::Unsupported(
         "listing processes needs Windows or Linux",
@@ -68,7 +75,12 @@ pub fn kill(pid: u32, tree: bool) -> Result<()> {
 }
 
 /// Terminates `pid`; with `tree`, its descendants first. `NotFound` if it is gone.
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(target_os = "macos")]
+pub fn kill(pid: u32, tree: bool) -> Result<()> {
+    macos::kill(pid, tree)
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 pub fn kill(_pid: u32, _tree: bool) -> Result<()> {
     Err(crate::Error::Unsupported(
         "killing processes needs Windows or Linux",
@@ -120,7 +132,7 @@ mod tests {
         assert_eq!(unix_secs(116_444_736_000_000_000), None);
     }
 
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     #[test]
     fn other_systems_are_unsupported() {
         assert!(matches!(list(), Err(crate::Error::Unsupported(_))));

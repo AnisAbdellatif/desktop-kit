@@ -46,7 +46,7 @@ let png = image::encode_png(&image::downscale_box(&frame, 1280))?;
 | `input` | `type_text`, `tap` | `SendInput` | no | no |
 | `keyboard` | `foreground_hkl`, `layouts`, `set_layout`; Linux: `xkb()` (layout, variant from `_XKB_RULES_NAMES`) | yes | `xkb()` | no |
 | `window` | `list`, `info`, `foreground`, `focus`, `act`, `process_name` | yes | EWMH (`hwnd` = X window id; not Wayland) | no |
-| `process` | `list` (pid, parent, name, command line, session, user, CPU time, memory, start), `kill` (optionally with children), `cpu_percent` (pure) | yes | `/proc`, `SIGKILL` | `Unsupported` |
+| `process` | `list` (pid, parent, name, command line, session, user, CPU time, memory, start), `kill` (optionally with children), `cpu_percent` (pure) | yes | `/proc`, `SIGKILL` | libproc, `SIGKILL` (no command line or session) |
 | `uia` (feature) | `Ui`, `tree`, `act` over UI Automation (Windows, COM) or AT-SPI (Linux, D-Bus via zbus); the tree shaping is pure | COM | AT-SPI | shaping only |
 | `system` (feature) | `desktop`, `token`, `spawn`, `cmdline` | yes | `token` (an `Identity`: uid, gid, env), `spawn` (as root or the session user, with its environment), `cmdline` | `cmdline` only |
 | `system::uac` (feature) | find, inspect and answer the UAC consent prompt | yes | parsing only | parsing only |

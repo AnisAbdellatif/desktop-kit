@@ -7,13 +7,16 @@ pub mod cmdline;
 pub mod desktop;
 #[cfg(windows)]
 pub mod spawn;
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 #[path = "spawn_linux.rs"]
 pub mod spawn;
 #[cfg(windows)]
 pub mod token;
 #[cfg(target_os = "linux")]
 #[path = "token_linux.rs"]
+pub mod token;
+#[cfg(target_os = "macos")]
+#[path = "token_macos.rs"]
 pub mod token;
 #[cfg(feature = "uac")]
 pub mod uac;
