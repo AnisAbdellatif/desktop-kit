@@ -149,7 +149,11 @@ pub fn process_name(pid: u32) -> Option<String> {
 }
 
 /// Windows on screen, front to back.
-pub fn list() -> Result<Vec<WindowInfo>> {
+pub fn list() -> Vec<WindowInfo> {
+    try_list().unwrap_or_default()
+}
+
+fn try_list() -> Result<Vec<WindowInfo>> {
     let v = visible()?;
     let (fid, scale) = (focused_id(&v), ax::backing_scale());
     Ok(v.iter()
@@ -159,7 +163,7 @@ pub fn list() -> Result<Vec<WindowInfo>> {
 
 /// The focused window, if any.
 pub fn foreground() -> Option<WindowInfo> {
-    list().ok()?.into_iter().find(|w| w.focused)
+    list().into_iter().find(|w| w.focused)
 }
 
 pub(crate) fn foreground_hwnd() -> Option<i64> {
@@ -270,7 +274,7 @@ mod tests {
     #[test]
     #[ignore = "needs Screen Recording / Accessibility permission and a session"]
     fn live_list() {
-        for w in list().unwrap() {
+        for w in list() {
             println!("{w:?}");
         }
         println!("{:?}", foreground());
