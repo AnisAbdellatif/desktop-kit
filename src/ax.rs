@@ -11,7 +11,6 @@ use core_foundation::base::{CFType, TCFType};
 use core_foundation::boolean::CFBoolean;
 use core_foundation::number::CFNumber;
 use core_foundation::string::{CFString, CFStringRef};
-use core_graphics::display::{CGDisplayBounds, CGDisplayPixelsWide, CGMainDisplayID};
 use core_graphics::geometry::{CGPoint, CGSize};
 
 use crate::{Error, Result, error};
@@ -50,21 +49,9 @@ pub(crate) fn trusted() -> Result<()> {
     }
 }
 
-/// Physical pixels per point of the main display from its two widths.
-pub(crate) fn scale_of(pixels_wide: f64, points_wide: f64) -> f64 {
-    if points_wide > 0.0 && pixels_wide > 0.0 {
-        pixels_wide / points_wide
-    } else {
-        1.0
-    }
-}
-
 // shortcut: main display only; windows on other displays use the main display's scale.
 pub(crate) fn backing_scale() -> f64 {
-    unsafe {
-        let d = CGMainDisplayID();
-        scale_of(CGDisplayPixelsWide(d) as f64, CGDisplayBounds(d).size.width)
-    }
+    crate::capture::macos::backing_scale()
 }
 
 /// Points to physical pixels.
@@ -266,9 +253,6 @@ mod tests {
 
     #[test]
     fn scaling() {
-        assert_eq!(scale_of(3024.0, 1512.0), 2.0);
-        assert_eq!(scale_of(0.0, 1512.0), 1.0);
-        assert_eq!(scale_of(1920.0, 0.0), 1.0);
         assert_eq!(px(100.5, 2.0), 201);
         assert_eq!(px(-10.0, 1.5), -15);
     }

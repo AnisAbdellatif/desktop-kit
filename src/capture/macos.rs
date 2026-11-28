@@ -14,24 +14,33 @@ pub fn permitted() -> bool {
     unsafe { CGPreflightScreenCaptureAccess() }
 }
 
+/// The main display's real pixel size. `pixels_wide()` reports points in a scaled (HiDPI) mode,
+/// the display mode has the backing store's size.
+fn pixel_size() -> (u64, u64) {
+    let d = CGDisplay::main();
+    d.display_mode()
+        .map_or((d.pixels_wide(), d.pixels_high()), |m| {
+            (m.pixel_width(), m.pixel_height())
+        })
+}
+
 /// Pixels per point of the main display (2 on retina). // shortcut: main display only.
 pub(crate) fn backing_scale() -> f64 {
-    let d = CGDisplay::main();
-    let w = d.bounds().size.width;
+    let w = CGDisplay::main().bounds().size.width;
     if w > 0.0 {
-        d.pixels_wide() as f64 / w
+        pixel_size().0 as f64 / w
     } else {
         1.0
     }
 }
 
 pub fn virtual_screen() -> Rect {
-    let d = CGDisplay::main();
+    let (w, h) = pixel_size();
     Rect {
         x: 0,
         y: 0,
-        width: d.pixels_wide() as u32,
-        height: d.pixels_high() as u32,
+        width: w as u32,
+        height: h as u32,
     }
 }
 
