@@ -30,6 +30,7 @@ unsafe extern "C" {
     fn AXUIElementSetMessagingTimeout(e: Raw, secs: f32) -> i32;
     fn AXUIElementGetPid(e: Raw, pid: *mut i32) -> i32;
     fn AXValueGetValue(v: Raw, ty: u32, out: *mut c_void) -> u8;
+    fn AXValueCreate(ty: u32, v: *const c_void) -> Raw;
     // private but stable for a decade: AX window -> CGWindowID
     fn _AXUIElementGetWindow(e: Raw, id: *mut u32) -> i32;
 }
@@ -189,6 +190,34 @@ impl El {
             AXUIElementSetAttributeValue(self.raw(), key.as_concrete_TypeRef(), v.as_CFTypeRef())
         };
         code(&format!("set {name}"), rc)
+    }
+
+    /// Sets AXPosition and AXSize (points).
+    pub fn set_frame(&self, (x, y): (f64, f64), (w, h): (f64, f64)) -> Result<()> {
+        let pos = CGPoint { x, y };
+        let size = CGSize {
+            width: w,
+            height: h,
+        };
+        let make = |ty: u32, v: *const c_void| {
+            let raw = unsafe { AXValueCreate(ty, v) };
+            (!raw.is_null())
+                .then(|| unsafe { CFType::wrap_under_create_rule(raw) })
+                .ok_or_else(|| error::os("AXValueCreate", "failed"))
+        };
+        // size first: a window that grows past the screen edge is clamped when moved first
+        self.set(
+            "AXSize",
+            &make(K_AX_VALUE_CGSIZE, (&size as *const CGSize).cast())?,
+        )?;
+        self.set(
+            "AXPosition",
+            &make(K_AX_VALUE_CGPOINT, (&pos as *const CGPoint).cast())?,
+        )?;
+        self.set(
+            "AXSize",
+            &make(K_AX_VALUE_CGSIZE, (&size as *const CGSize).cast())?,
+        )
     }
 
     pub fn set_bool(&self, name: &str, v: bool) -> Result<()> {

@@ -104,6 +104,20 @@ fn is_maximized(frame: (i32, i32, i32, i32), area: (i32, i32, i32, i32), tol: i3
     d(frame.0, area.0) && d(frame.1, area.1) && d(frame.2, area.2) && d(frame.3, area.3)
 }
 
+/// Height reserved for the menu bar when maximizing, in points.
+// shortcut: a fixed 28 pt, not NSScreen.visibleFrame; the Dock may be overlapped
+const MENU_BAR: f64 = 28.0;
+
+/// Frames (points) windows had before `Maximize`, so `Restore` can put them back.
+type Saved = (i64, (f64, f64), (f64, f64));
+static SAVED: std::sync::Mutex<Vec<Saved>> = std::sync::Mutex::new(Vec::new());
+
+fn work_px(scale: f64) -> (i32, i32, i32, i32) {
+    let d = display_px(scale);
+    let bar = ax::px(MENU_BAR, scale);
+    (d.0, d.1 + bar, d.2, d.3 - bar)
+}
+
 fn display_px(scale: f64) -> (i32, i32, i32, i32) {
     let b = unsafe { CGDisplayBounds(CGMainDisplayID()) };
     (
@@ -133,7 +147,9 @@ fn describe(w: &Raw, focused: bool, minimized: bool, scale: f64) -> WindowInfo {
         height: frame.3,
         focused,
         minimized,
-        maximized: !minimized && is_maximized(frame, display_px(scale), 2),
+        maximized: !minimized
+            && (is_maximized(frame, display_px(scale), 2)
+                || is_maximized(frame, work_px(scale), 2)),
     }
 }
 
@@ -238,17 +254,37 @@ fn press(el: &El, button: &str, missing: &'static str) -> Result<()> {
 /// Minimizes, maximizes (zoom button), restores or closes a window.
 pub fn act(hwnd: i64, a: Action) -> Result<()> {
     let el = ax_window(hwnd)?;
-    let zoom = |el: &El| press(el, "AXZoomButton", "the window has no zoom button");
     let maximized = || info(hwnd).is_ok_and(|w| w.maximized);
+    let full_screen = || el.bool("AXFullScreen") == Some(true);
     match a {
         Action::Minimize => el.set_bool("AXMinimized", true),
-        Action::Maximize if maximized() => Ok(()),
-        Action::Maximize => zoom(&el),
+        Action::Maximize if maximized() || full_screen() => Ok(()),
+        // the green button means full screen in recent macOS (a separate Space the AX API can't follow): resize instead
+        Action::Maximize => {
+            let (pos, size) = (el.point("AXPosition"), el.size("AXSize"));
+            if let (Some(p), Some(s)) = (pos, size) {
+                SAVED
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push((hwnd, p, s));
+            }
+            let b = unsafe { CGDisplayBounds(CGMainDisplayID()) };
+            el.set_frame(
+                (b.origin.x, b.origin.y + MENU_BAR),
+                (b.size.width, b.size.height - MENU_BAR),
+            )
+        }
         Action::Restore if el.bool("AXMinimized") == Some(true) => {
             el.set_bool("AXMinimized", false)
         }
-        Action::Restore if maximized() => zoom(&el),
-        Action::Restore => Ok(()),
+        Action::Restore if full_screen() => el.set_bool("AXFullScreen", false),
+        Action::Restore => {
+            let saved = {
+                let mut v = SAVED.lock().unwrap_or_else(|e| e.into_inner());
+                v.iter().rposition(|s| s.0 == hwnd).map(|i| v.remove(i))
+            };
+            saved.map_or(Ok(()), |(_, p, s)| el.set_frame(p, s))
+        }
         Action::Close => press(&el, "AXCloseButton", "the window has no close button"),
     }
 }
