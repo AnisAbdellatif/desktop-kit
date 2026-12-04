@@ -41,9 +41,37 @@ fn os(what: &str, e: impl std::fmt::Display) -> Error {
     crate::error::os(what, e)
 }
 
-/// `AT_SPI_BUS` on the X root window, else the first `/run/user/*/at-spi/bus_0` (or the one in
-/// `XDG_RUNTIME_DIR`).
+/// The session user: owner of `XDG_RUNTIME_DIR`, else this process's user.
+fn session_uid() -> Option<u32> {
+    use std::os::unix::fs::MetadataExt;
+    std::env::var_os("XDG_RUNTIME_DIR")
+        .and_then(|d| std::fs::metadata(d).ok())
+        .filter(|m| m.is_dir())
+        .or_else(|| std::fs::metadata("/proc/self").ok())
+        .map(|m| m.uid())
+}
+
+/// `unix:path=<p>[,…]` where `p` is a socket owned by `uid`, as `unix:path=<p>`. Any X client can set
+/// `AT_SPI_BUS`, and zbus would run a `unixexec:` address as this process (root in a helper), so
+/// nothing else is accepted (`tcp:`, `unixexec:`, ownerless `unix:abstract=`).
+fn accept_bus(addr: &str, uid: u32) -> Option<String> {
+    use std::os::unix::fs::{FileTypeExt, MetadataExt};
+    let path = addr.strip_prefix("unix:path=")?.split(',').next()?;
+    let m = std::fs::symlink_metadata(path).ok()?;
+    (path.starts_with('/') && m.file_type().is_socket() && m.uid() == uid)
+        .then(|| format!("unix:path={path}"))
+}
+
+/// `AT_SPI_BUS` on the X root window, else `/run/user/<uid>/at-spi/bus_0`; either only if it is a
+/// socket of the session user (see `accept_bus`).
 fn bus_address() -> Option<String> {
+    let uid = session_uid()?;
+    property_bus()
+        .and_then(|a| accept_bus(&a, uid))
+        .or_else(|| accept_bus(&format!("unix:path=/run/user/{uid}/at-spi/bus_0"), uid))
+}
+
+fn property_bus() -> Option<String> {
     if let Ok((conn, screen)) = x11rb::connect(None)
         && let Ok(atom) = conn.intern_atom(false, b"AT_SPI_BUS").map(|c| c.reply())
         && let Ok(atom) = atom
@@ -61,21 +89,7 @@ fn bus_address() -> Option<String> {
     {
         return String::from_utf8(r.value).ok();
     }
-    let sock = |dir: &str| {
-        let p = format!("{dir}/at-spi/bus_0");
-        std::path::Path::new(&p)
-            .exists()
-            .then(|| format!("unix:path={p}"))
-    };
-    std::env::var("XDG_RUNTIME_DIR")
-        .ok()
-        .and_then(|d| sock(&d))
-        .or_else(|| {
-            std::fs::read_dir("/run/user")
-                .ok()?
-                .flatten()
-                .find_map(|d| sock(d.path().to_str()?))
-        })
+    None
 }
 
 impl Ui {
@@ -378,4 +392,42 @@ pub fn act(
         .map_err(|candidates| ActError::NoMatch { candidates })?;
     ui.perform(&el, &a)?;
     Ok(props)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::accept_bus;
+    use std::os::unix::fs::MetadataExt;
+
+    #[test]
+    fn only_session_owned_unix_path_sockets() {
+        let dir = std::env::temp_dir().join(format!("dk-atspi-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let sock = dir.join("bus_0");
+        let _l = std::os::unix::net::UnixListener::bind(&sock).unwrap();
+        let file = dir.join("file");
+        std::fs::write(&file, b"x").unwrap();
+        let uid = std::fs::metadata(&sock).unwrap().uid();
+        let s = sock.display();
+        assert_eq!(
+            accept_bus(&format!("unix:path={s},guid=00ff"), uid),
+            Some(format!("unix:path={s}"))
+        );
+        assert_eq!(accept_bus(&format!("unix:path={s}"), uid + 1), None);
+        assert_eq!(
+            accept_bus(&format!("unix:path={}", file.display()), uid),
+            None
+        );
+        for bad in [
+            "unixexec:path=/bin/sh,argv1=-c",
+            "tcp:host=127.0.0.1,port=1",
+            "unix:abstract=/tmp/dbus-x",
+            "unix:path=relative/bus_0",
+            "",
+        ] {
+            assert_eq!(accept_bus(bad, uid), None, "{bad}");
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
