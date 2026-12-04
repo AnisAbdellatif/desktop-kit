@@ -9,7 +9,7 @@ use core_graphics::event::{
 use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
 
 use super::combo::parse_combo;
-use crate::capture::macos::backing_scale;
+use crate::macos_screen::backing_scale;
 use crate::{Error, Result};
 
 #[link(name = "ApplicationServices", kind = "framework")]

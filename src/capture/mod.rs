@@ -16,7 +16,7 @@ pub struct Rect {
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) mod macos;
+mod macos;
 #[cfg(target_os = "macos")]
 pub use macos::{permitted, request};
 #[cfg(windows)]

@@ -20,10 +20,12 @@ Not on crates.io yet; depend on a tag:
 
 ```toml
 [dependencies]
-desktop-kit = { git = "https://github.com/AnisAbdellatif/desktop-kit", tag = "v0.4.0" }
+desktop-kit = { git = "https://github.com/AnisAbdellatif/desktop-kit", tag = "v0.6.0", features = ["capture", "session"] }
 # with UI Automation and the SYSTEM-only parts:
-# desktop-kit = { git = "...", tag = "v0.4.0", features = ["uac"] }
+# desktop-kit = { git = "...", tag = "v0.6.0", features = ["uac"] }
 ```
+
+> 0.6.0: breaking — no capability is on by default; list the ones you use.
 
 ```rust
 use desktop_kit::{capture, image, session};
@@ -47,9 +49,9 @@ let png = image::encode_png(&image::downscale_box(&frame, 1280))?;
 | `keyboard` | `foreground_hkl`, `layouts`, `set_layout`; Linux: `xkb()` (layout, variant from `_XKB_RULES_NAMES`) | yes | `xkb()` | no |
 | `window` | `list`, `info`, `foreground`, `focus`, `act`, `process_name` | yes | EWMH (`hwnd` = X window id; not Wayland) | CoreGraphics list + Accessibility (`hwnd` = CGWindowID; main display; needs the Accessibility permission to focus / act, Screen Recording for titles) |
 | `process` | `list` (pid, parent, name, command line, session, user, CPU time, memory, start), `kill` (optionally with children), `cpu_percent` (pure) | yes | `/proc`, `SIGKILL` | libproc, `SIGKILL` (no command line or session) |
-| `uia` (feature) | `Ui`, `tree`, `act` over UI Automation (Windows, COM) or AT-SPI (Linux, D-Bus via zbus) or AXUIElement (macOS); the tree shaping is pure | COM | AT-SPI | Accessibility API (needs the Accessibility permission) |
-| `system` (feature) | `desktop`, `token`, `spawn`, `cmdline` | yes | `token` (an `Identity`: uid, gid, env), `spawn` (as root or the session user, with its environment), `cmdline` | `cmdline` only |
-| `system::uac` (feature) | find, inspect and answer the UAC consent prompt | yes | parsing only | parsing only |
+| `uia` | `Ui`, `tree`, `act` over UI Automation (Windows, COM) or AT-SPI (Linux, D-Bus via zbus) or AXUIElement (macOS); the tree shaping is pure | COM | AT-SPI | Accessibility API (needs the Accessibility permission) |
+| `system` | `desktop`, `token`, `spawn`, `cmdline` | yes | `token` (an `Identity`: uid, gid, env), `spawn` (as root or the session user, with its environment), `cmdline` | `cmdline` only |
+| `system::uac` | find, inspect and answer the UAC consent prompt | yes | parsing only | parsing only |
 
 Coordinates are physical pixels; call `display::set_dpi_aware()` once at startup on Windows.
 
@@ -58,12 +60,33 @@ prints the bare message, so `to_string()` is a ready user-facing string.
 
 ## Features
 
-| feature | default | adds |
+`default = []` (`error` and `image` are always compiled; every capability module is opt-in):
+
+| feature | implies | adds |
 | --- | --- | --- |
-| (none) | yes | `image`, `capture`, `display`, `session`, `input`, `keyboard`, `window`, `process` |
-| `uia` | no | `uia`; pulls `serde` (and `zbus` on Linux only) |
-| `system` | no | `system::{desktop, token, spawn, cmdline}` |
-| `uac` | no | `system::uac`; implies `system` and `uia` |
+| `capture` | — | `capture` |
+| `display` | — | `display` |
+| `input` | — | `input` |
+| `keyboard` | — | `keyboard` |
+| `process` | — | `process` |
+| `session` | — | `session` |
+| `window` | — | `window` |
+| `uia` | `window` | `uia`; pulls `serde` (and `zbus` on Linux only) |
+| `system` | `session`, `process` | `system::{desktop, token, spawn, cmdline}` |
+| `uac` | `system`, `uia` | `system::uac` |
+
+## Choosing features
+
+Hazard tiers:
+- **read-only**: `capture`, `display` (except `display::set`), `session`, `process` (except `process::kill`)
+- **acts as the user**: `input`, `keyboard`, `window`, `uia`
+- **privilege**: `system`, `uac`, `process::kill`, `display::set`
+
+Cargo unifies features across a workspace build, so another crate in the same workspace can turn on a feature a sensitive binary never asked for. Guard it at compile time with the `HAS_*` constants:
+
+```rust
+const _: () = assert!(!desktop_kit::HAS_SYSTEM);
+```
 
 ## Security
 
@@ -86,6 +109,7 @@ real machines; the crate's own tests cover the pure parts only.
 cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features
+cargo hack clippy --each-feature --no-dev-deps -- -D warnings
 cargo xwin clippy --target x86_64-pc-windows-msvc --all-features -- -D warnings  # also aarch64, no features
 cargo clippy --target x86_64-unknown-linux-musl -- -D warnings                   # X11 code
 ```

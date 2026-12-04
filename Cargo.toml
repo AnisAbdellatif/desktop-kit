@@ -1,6 +1,6 @@
 [package]
 name = "desktop-kit"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -11,9 +11,20 @@ keywords = ["windows", "screen-capture", "uiautomation", "remote-desktop", "x11"
 categories = ["os::windows-apis", "api-bindings"]
 
 [features]
-uia = ["dep:serde", "dep:zbus"]
-system = []
+default = []
+capture = []
+display = []
+input = []
+keyboard = []
+process = []
+session = []
+window = []
+uia = ["window", "dep:serde", "dep:zbus"]
+system = ["session", "process"]
 uac = ["system", "uia"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [dependencies]
 png = "0.18"

@@ -1,6 +1,6 @@
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
-    KEYEVENTF_UNICODE, SendInput, VIRTUAL_KEY, VK_RETURN, VK_TAB, keybd_event,
+    KEYEVENTF_UNICODE, SendInput, VIRTUAL_KEY, VK_RETURN, VK_TAB,
 };
 
 fn key(vk: VIRTUAL_KEY, scan: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
@@ -42,12 +42,4 @@ pub fn type_text(text: &str) -> bool {
     }
     let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
     sent as usize == inputs.len()
-}
-
-/// Key down then up for virtual key `vk`.
-pub fn tap(vk: u16) {
-    unsafe {
-        keybd_event(vk as u8, 0, KEYBD_EVENT_FLAGS(0), 0);
-        keybd_event(vk as u8, 0, KEYEVENTF_KEYUP, 0);
-    }
 }

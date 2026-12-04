@@ -1,5 +1,5 @@
 use super::*;
-use crate::capture::macos::backing_scale;
+use crate::macos_screen::{backing_scale, pixel_size};
 
 pub struct Monitor {
     pub display: Display,
@@ -7,12 +7,13 @@ pub struct Monitor {
 
 // shortcut: main display only, no mode list; extend with CGDisplayCopyAllDisplayModes if needed.
 pub fn list(_: u32) -> Vec<Monitor> {
+    let (width, height) = pixel_size();
     vec![Monitor {
         display: Display {
             x: 0,
             y: 0,
-            width: crate::capture::virtual_screen().width,
-            height: crate::capture::virtual_screen().height,
+            width: width as u32,
+            height: height as u32,
             scale: (backing_scale() * 100.0).round() as u32,
             primary: true,
             modes: Vec::new(),

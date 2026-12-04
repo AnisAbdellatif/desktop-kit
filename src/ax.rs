@@ -51,7 +51,7 @@ pub(crate) fn trusted() -> Result<()> {
 
 // shortcut: main display only; windows on other displays use the main display's scale.
 pub(crate) fn backing_scale() -> f64 {
-    crate::capture::macos::backing_scale()
+    crate::macos_screen::backing_scale()
 }
 
 /// Points to physical pixels.
