@@ -98,6 +98,7 @@ pub fn spawn(s: Spawn) -> Result<Child> {
                 return Err(std::io::Error::last_os_error());
             }
             if uid != 0
+                && libc::geteuid() == 0
                 && (libc::initgroups(user.as_ptr(), gid as _) != 0
                     || libc::setgid(gid) != 0
                     || libc::setuid(uid) != 0)
@@ -135,7 +136,12 @@ mod tests {
 
     #[test]
     fn runs_captures_and_reports_the_exit_code() {
-        let id = for_session(Who::System).unwrap();
+        let id = for_session(if cfg!(target_os = "macos") {
+            Who::User
+        } else {
+            Who::System
+        })
+        .unwrap();
         let argv = sh("echo hi; exit 3");
         let mut c = spawn(Spawn {
             token: &id,
@@ -153,7 +159,12 @@ mod tests {
 
     #[test]
     fn kill_and_missing_program() {
-        let id = for_session(Who::System).unwrap();
+        let id = for_session(if cfg!(target_os = "macos") {
+            Who::User
+        } else {
+            Who::System
+        })
+        .unwrap();
         let argv = sh("sleep 30");
         let c = spawn(Spawn {
             token: &id,

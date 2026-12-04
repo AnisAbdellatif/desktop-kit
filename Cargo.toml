@@ -1,6 +1,6 @@
 [package]
 name = "desktop-kit"
-version = "0.4.0"
+version = "0.6.0-beta.1"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -11,13 +11,26 @@ keywords = ["windows", "screen-capture", "uiautomation", "remote-desktop", "x11"
 categories = ["os::windows-apis", "api-bindings"]
 
 [features]
-uia = ["dep:serde", "dep:zbus"]
-system = []
+default = []
+capture = []
+display = []
+input = []
+keyboard = []
+process = []
+session = []
+window = []
+uia = ["window", "dep:serde", "dep:zbus"]
+system = ["session", "process"]
 uac = ["system", "uia"]
+clipboard = ["dep:arboard", "dep:objc2-app-kit", "dep:objc2-foundation"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [dependencies]
 png = "0.18"
 serde = { version = "1", features = ["derive"], optional = true }
+arboard = { version = "3", default-features = false, optional = true }
 
 [dev-dependencies]
 serde_json = "1"
@@ -30,6 +43,7 @@ windows = { version = "0.62", features = [
   "Win32_Graphics_Gdi",
   "Win32_Security",
   "Win32_System_Com",
+  "Win32_System_DataExchange",
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_Environment",
   "Win32_System_Pipes",
@@ -47,6 +61,14 @@ windows = { version = "0.62", features = [
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 x11rb = "0.13"
 
-[target.'cfg(target_os = "linux")'.dependencies]
+[target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
 zbus = { version = "5", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation = "0.10"
+core-graphics = { version = "0.25", features = ["highsierra"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard"], optional = true }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSString"], optional = true }

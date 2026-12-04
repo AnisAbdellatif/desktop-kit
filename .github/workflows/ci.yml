@@ -28,6 +28,8 @@ jobs:
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --all-features
+      - uses: taiki-e/install-action@cargo-hack
+      - run: cargo hack clippy --each-feature --no-dev-deps -- -D warnings
 
   windows:
     runs-on: windows-latest
@@ -42,6 +44,8 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --all-features
       - run: cargo clippy --target aarch64-pc-windows-msvc --all-features -- -D warnings
+      - uses: taiki-e/install-action@cargo-hack
+      - run: cargo hack clippy --each-feature --no-dev-deps -- -D warnings
 
   macos:
     runs-on: macos-latest
@@ -53,6 +57,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - run: cargo test --all-features
+      - uses: taiki-e/install-action@cargo-hack
+      - run: cargo hack clippy --each-feature --no-dev-deps -- -D warnings
 
   msrv:
     runs-on: ubuntu-latest

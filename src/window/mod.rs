@@ -1,4 +1,4 @@
-//! Top-level windows (Windows, X11): list, inspect, focus, minimize / maximize / restore / close.
+//! Top-level windows (Windows, X11, macOS): list, inspect, focus, minimize / maximize / restore / close.
 //! `hwnd` is an `i64` in the API (an X window id on X11) so consumers need no OS-crate import.
 
 #[cfg(windows)]
@@ -7,6 +7,13 @@ mod windows;
 pub use windows::{act, focus, foreground, info, list, process_name};
 #[cfg(all(windows, feature = "uia"))]
 pub(crate) use windows::{foreground_hwnd, hwnd};
+
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::{act, focus, foreground, info, list, process_name};
+#[cfg(all(target_os = "macos", feature = "uia"))]
+pub(crate) use macos::{ax_window, foreground_hwnd};
 
 #[cfg(target_os = "linux")]
 mod x11;

@@ -1,4 +1,5 @@
-//! Screen capture in physical pixels: GDI `BitBlt` on Windows, `GetImage` on X11, nothing on macOS.
+//! Screen capture in physical pixels: GDI `BitBlt` on Windows, `GetImage` on X11, CoreGraphics on macOS (needs Screen Recording,
+//! see `permitted`; the main display only).
 //! No lock check here: callers ask `session::state()` first. Wayland needs the desktop portal
 //! (a permission prompt), which is not done.
 
@@ -14,6 +15,10 @@ pub struct Rect {
     pub height: u32,
 }
 
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::{permitted, request};
 #[cfg(windows)]
 mod windows;
 #[cfg(all(unix, not(target_os = "macos")))]
@@ -25,7 +30,9 @@ pub fn grab(r: Rect) -> Result<Frame> {
     return windows::grab(r);
     #[cfg(all(unix, not(target_os = "macos")))]
     return x11::grab(r);
-    #[cfg(not(any(windows, all(unix, not(target_os = "macos")))))]
+    #[cfg(target_os = "macos")]
+    return macos::grab(r);
+    #[cfg(not(any(windows, unix)))]
     {
         let _ = r;
         Err(crate::Error::Unsupported(
@@ -40,7 +47,9 @@ pub fn virtual_screen() -> Rect {
     return windows::virtual_screen();
     #[cfg(all(unix, not(target_os = "macos")))]
     return x11::virtual_screen();
-    #[cfg(not(any(windows, all(unix, not(target_os = "macos")))))]
+    #[cfg(target_os = "macos")]
+    return macos::virtual_screen();
+    #[cfg(not(any(windows, unix)))]
     Rect {
         x: 0,
         y: 0,

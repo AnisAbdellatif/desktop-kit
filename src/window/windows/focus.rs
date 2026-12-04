@@ -9,7 +9,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::{class_of_foreground, exists, foreground_hwnd, hwnd};
-use crate::input::tap;
+use crate::win_keys::tap;
 use crate::{Error, Result};
 
 /// Borrows the foreground thread's input state so Windows lets us take the foreground.
