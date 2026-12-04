@@ -52,6 +52,7 @@ let png = image::encode_png(&image::downscale_box(&frame, 1280))?;
 | `uia` | `Ui`, `tree`, `act` over UI Automation (Windows, COM) or AT-SPI (Linux, D-Bus via zbus) or AXUIElement (macOS); the tree shaping is pure | COM | AT-SPI | Accessibility API (needs the Accessibility permission) |
 | `system` | `desktop`, `token`, `spawn`, `cmdline` | yes | `token` (an `Identity`: uid, gid, env), `spawn` (as root or the session user, with its environment), `cmdline` | `cmdline` only |
 | `system::uac` | find, inspect and answer the UAC consent prompt | yes | parsing only | parsing only |
+| `clipboard` | text get/set, `concealed` (password-manager markers) | retry on busy, concealed via registered formats | X11, concealed unchecked | NSPasteboard markers |
 
 Coordinates are physical pixels; call `display::set_dpi_aware()` once at startup on Windows.
 
@@ -65,6 +66,7 @@ prints the bare message, so `to_string()` is a ready user-facing string.
 | feature | implies | adds |
 | --- | --- | --- |
 | `capture` | — | `capture` |
+| `clipboard` | — | `clipboard`; pulls `arboard` |
 | `display` | — | `display` |
 | `input` | — | `input` |
 | `keyboard` | — | `keyboard` |
@@ -79,7 +81,7 @@ prints the bare message, so `to_string()` is a ready user-facing string.
 
 Hazard tiers:
 - **read-only**: `capture`, `display` (except `display::set`), `session`, `process` (except `process::kill`)
-- **acts as the user**: `input`, `keyboard`, `window`, `uia`
+- **acts as the user**: `input`, `keyboard`, `window`, `clipboard`, `uia`
 - **privilege**: `system`, `uac`, `process::kill`, `display::set`
 
 Cargo unifies features across a workspace build, so another crate in the same workspace can turn on a feature a sensitive binary never asked for. Guard it at compile time with the `HAS_*` constants:
@@ -97,6 +99,8 @@ user's elevated token without a prompt and can click "Yes" on UAC prompts. Never
 a program that runs as the user, and put any program that does enable them behind
 authentication. Credential prompts (UAC asking for a password) are detected: `allow` is refused, `deny` dismisses them; a password is never
 filled in.
+
+A program that forwards clipboard content anywhere must check `clipboard::concealed()` first and refuse when it is true.
 
 ## Status
 

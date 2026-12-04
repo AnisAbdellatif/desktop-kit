@@ -21,6 +21,8 @@ mod win_keys;
 
 #[cfg(feature = "capture")]
 pub mod capture;
+#[cfg(feature = "clipboard")]
+pub mod clipboard;
 #[cfg(feature = "display")]
 pub mod display;
 pub mod image;
@@ -48,6 +50,7 @@ pub use error::{Error, Result};
 /// `const _: () = assert!(!desktop_kit::HAS_SYSTEM);` fails the build if Cargo's feature
 /// unification turned `system` on.
 pub const HAS_CAPTURE: bool = cfg!(feature = "capture");
+pub const HAS_CLIPBOARD: bool = cfg!(feature = "clipboard");
 pub const HAS_DISPLAY: bool = cfg!(feature = "display");
 pub const HAS_INPUT: bool = cfg!(feature = "input");
 pub const HAS_KEYBOARD: bool = cfg!(feature = "keyboard");
