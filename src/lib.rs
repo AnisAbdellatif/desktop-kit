@@ -1,7 +1,7 @@
 //! OS capabilities for remote-desktop helpers, as plain function calls with plain return types.
 //! No transport, auth, JSON API, policy or threads. See the README for what runs where.
 
-#![cfg_attr(docsrs, feature(doc_auto_cfg))]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 #[cfg(all(target_os = "macos", feature = "window"))]
 pub(crate) mod ax;
