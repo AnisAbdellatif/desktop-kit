@@ -18,14 +18,14 @@ pub(crate) const CONCEALED_TYPES: [&str; 2] = [
     "org.nspasteboard.TransientType",
 ];
 
-#[cfg(target_os = "linux")]
+#[cfg(all(unix, not(target_os = "macos")))]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(windows)]
 mod windows;
 
-#[cfg(target_os = "linux")]
+#[cfg(all(unix, not(target_os = "macos")))]
 pub use linux::concealed;
 #[cfg(target_os = "macos")]
 pub use macos::concealed;
@@ -49,11 +49,11 @@ fn retry<T>(
     last
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(not(windows))]
 static CLIP: std::sync::Mutex<Option<Clipboard>> = std::sync::Mutex::new(None);
 
 /// One long-lived clipboard: an X11 selection dies with its owner. On an error, recreate it once.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(not(windows))]
 fn with<T>(
     f: impl Fn(&mut Clipboard) -> std::result::Result<T, ArboardError>,
 ) -> std::result::Result<T, ArboardError> {
@@ -76,11 +76,11 @@ fn with<T>(
 pub fn text() -> Result<Option<String>> {
     #[cfg(windows)]
     let res = retry(|| Clipboard::new()?.get_text());
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(not(windows))]
     let res = with(|c| c.get_text());
 
     match res {
-        Ok(t) => Ok(Some(t)),
+        Ok(t) => Ok(Some(t).filter(|t| !t.is_empty())),
         Err(ArboardError::ContentNotAvailable) => Ok(None),
         Err(e) => Err(os("cannot read the clipboard", e)),
     }
@@ -90,7 +90,7 @@ pub fn text() -> Result<Option<String>> {
 pub fn set_text(text: &str) -> Result<()> {
     #[cfg(windows)]
     let res = retry(|| Clipboard::new()?.set_text(text));
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(not(windows))]
     let res = with(|c| c.set_text(text));
 
     res.map_err(|e| os("cannot set the clipboard", e))
