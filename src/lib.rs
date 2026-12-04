@@ -6,6 +6,8 @@ pub(crate) mod ax;
 mod error;
 
 pub mod capture;
+#[cfg(feature = "clipboard")]
+pub mod clipboard;
 pub mod display;
 pub mod image;
 #[cfg(any(windows, target_os = "macos"))]
@@ -22,3 +24,6 @@ pub mod uia;
 pub mod window;
 
 pub use error::{Error, Result};
+
+/// Whether the `clipboard` feature was enabled at compile time.
+pub const HAS_CLIPBOARD: bool = cfg!(feature = "clipboard");

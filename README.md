@@ -50,6 +50,7 @@ let png = image::encode_png(&image::downscale_box(&frame, 1280))?;
 | `uia` (feature) | `Ui`, `tree`, `act` over UI Automation (Windows, COM) or AT-SPI (Linux, D-Bus via zbus) or AXUIElement (macOS); the tree shaping is pure | COM | AT-SPI | Accessibility API (needs the Accessibility permission) |
 | `system` (feature) | `desktop`, `token`, `spawn`, `cmdline` | yes | `token` (an `Identity`: uid, gid, env), `spawn` (as root or the session user, with its environment), `cmdline` | `cmdline` only |
 | `system::uac` (feature) | find, inspect and answer the UAC consent prompt | yes | parsing only | parsing only |
+| `clipboard` (feature) | text get/set, `concealed` | retry on busy, concealed via registered formats | X11, concealed unchecked | NSPasteboard markers |
 
 Coordinates are physical pixels; call `display::set_dpi_aware()` once at startup on Windows.
 
@@ -64,6 +65,7 @@ prints the bare message, so `to_string()` is a ready user-facing string.
 | `uia` | no | `uia`; pulls `serde` (and `zbus` on Linux only) |
 | `system` | no | `system::{desktop, token, spawn, cmdline}` |
 | `uac` | no | `system::uac`; implies `system` and `uia` |
+| `clipboard` | no | `clipboard`; pulls `arboard` |
 
 ## Security
 
@@ -74,6 +76,8 @@ user's elevated token without a prompt and can click "Yes" on UAC prompts. Never
 a program that runs as the user, and put any program that does enable them behind
 authentication. Credential prompts (UAC asking for a password) are detected: `allow` is refused, `deny` dismisses them; a password is never
 filled in.
+
+Consumers that forward clipboard content must refuse when `concealed()` is true.
 
 ## Status
 
