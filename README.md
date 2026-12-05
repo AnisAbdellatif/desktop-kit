@@ -45,14 +45,14 @@ let png = image::encode_png(&image::downscale_box(&frame, 1280))?;
 | `capture` | `grab(Rect)`, `virtual_screen()` | GDI `BitBlt` | X11 `GetImage` (not Wayland) | CoreGraphics, main display; `permitted()` (Screen Recording) |
 | `display` | `list`, `set` (resolution, primary), `set_dpi_aware` | GDI | `xrandr` (first output is primary when none is marked) | main display only (pixels, scale from backing scale); `set` is `Unsupported` |
 | `session` | `state()`, `input_desktop_name()`, `console_session_id()`, `current_session_id()`; Linux: `graphical()` (the active local login via `loginctl`, with its environment) and `Graphical::display_env()` (its display vars checked for root; Xauthority copied to `RUN_DIR`) | yes | `state()` (logind `LockedHint`), `graphical()` | `state()` is `Unknown` |
-| `input` | Windows: `type_text`, `tap`; macOS: `trusted()`, `type_text`, `key("cmd-shift-4")`, `click(x, y, button, count)`, `scroll(x, y, clicks)` (pixels; needs Accessibility) | `SendInput` | no | CGEvent |
+| `input` | `paste()` (Ctrl+V; macOS Cmd+V; Linux X11 only, via XTEST); Windows: `type_text`, `tap`; macOS: `trusted()`, `type_text`, `key("cmd-shift-4")`, `click(x, y, button, count)`, `scroll(x, y, clicks)` (pixels; needs Accessibility) | `SendInput` | XTEST (`paste` only) | CGEvent |
 | `keyboard` | `foreground_hkl`, `layouts`, `set_layout`; Linux: `xkb()` (layout, variant from `_XKB_RULES_NAMES`) | yes | `xkb()` | no |
 | `window` | `list`, `info`, `foreground`, `focus`, `act`, `process_name` | yes | EWMH (`hwnd` = X window id; not Wayland) | CoreGraphics list + Accessibility (`hwnd` = CGWindowID; main display; needs the Accessibility permission to focus / act, Screen Recording for titles) |
 | `process` | `list` (pid, parent, name, command line, session, user, CPU time, memory, start), `kill` (optionally with children; 0 and pids above `i32::MAX` are `NotFound`), `cpu_percent` (pure) | yes | `/proc`, `SIGKILL` | libproc, `SIGKILL` (no command line or session) |
 | `uia` | `Ui`, `tree`, `act` over UI Automation (Windows, COM) or AT-SPI (Linux, D-Bus via zbus) or AXUIElement (macOS); the tree shaping is pure | COM | AT-SPI | Accessibility API (needs the Accessibility permission) |
 | `system` | `desktop`, `token`, `spawn`, `cmdline` | yes | `token` (an `Identity`: uid, gid, env; `Admin` is root with only the session's checked display vars and locale), `spawn` (as root or the session user, with its environment), `cmdline` | `cmdline` only |
 | `system::uac` | find, inspect and answer the UAC consent prompt | yes | parsing only | parsing only |
-| `clipboard` | text get/set, `concealed` (password-manager markers) | retry on busy, concealed via registered formats | X11, concealed unchecked | NSPasteboard markers |
+| `clipboard` | text get/set, `concealed` (password-manager markers); Windows: `sequence()` (changes on every write) | retry on busy, concealed via registered formats | X11, concealed unchecked | NSPasteboard markers |
 
 Coordinates are physical pixels; call `display::set_dpi_aware()` once at startup on Windows.
 

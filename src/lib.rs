@@ -26,7 +26,10 @@ pub mod clipboard;
 #[cfg(feature = "display")]
 pub mod display;
 pub mod image;
-#[cfg(all(feature = "input", any(windows, target_os = "macos")))]
+#[cfg(all(
+    feature = "input",
+    any(windows, target_os = "linux", target_os = "macos")
+))]
 pub mod input;
 #[cfg(all(feature = "keyboard", any(windows, target_os = "linux")))]
 pub mod keyboard;

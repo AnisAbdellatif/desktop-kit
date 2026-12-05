@@ -1,6 +1,6 @@
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
-    KEYEVENTF_UNICODE, SendInput, VIRTUAL_KEY, VK_RETURN, VK_TAB,
+    KEYEVENTF_UNICODE, SendInput, VIRTUAL_KEY, VK_CONTROL, VK_RETURN, VK_TAB, VK_V,
 };
 
 fn key(vk: VIRTUAL_KEY, scan: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
@@ -42,4 +42,21 @@ pub fn type_text(text: &str) -> bool {
     }
     let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
     sent as usize == inputs.len()
+}
+
+/// Ctrl+V in the focused window. `Os` if Windows refused the keys (UIPI blocks input to elevated
+/// windows).
+pub fn paste() -> crate::Result<()> {
+    let none = KEYBD_EVENT_FLAGS(0);
+    let inputs = [
+        key(VK_CONTROL, 0, none),
+        key(VK_V, 0, none),
+        key(VK_V, 0, KEYEVENTF_KEYUP),
+        key(VK_CONTROL, 0, KEYEVENTF_KEYUP),
+    ];
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize != inputs.len() {
+        return Err(crate::Error::Os("paste keys were blocked".into()));
+    }
+    Ok(())
 }

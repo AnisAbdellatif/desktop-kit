@@ -86,6 +86,13 @@ pub fn text() -> Result<Option<String>> {
     }
 }
 
+/// Windows' clipboard sequence number: it changes on every write, so comparing two reads shows
+/// whether anyone wrote in between.
+#[cfg(windows)]
+pub fn sequence() -> u32 {
+    unsafe { ::windows::Win32::System::DataExchange::GetClipboardSequenceNumber() }
+}
+
 /// Replaces the clipboard with `text`.
 pub fn set_text(text: &str) -> Result<()> {
     #[cfg(windows)]
