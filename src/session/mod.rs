@@ -23,6 +23,11 @@ mod linux;
 #[cfg(target_os = "linux")]
 pub use linux::{Graphical, graphical, state};
 
+#[cfg(any(target_os = "linux", all(unix, test)))]
+pub(crate) mod display_env;
+#[cfg(target_os = "linux")]
+pub use display_env::RUN_DIR;
+
 /// Lock state of the interactive session; always `Unknown` off Windows and Linux.
 #[cfg(not(any(windows, target_os = "linux")))]
 pub fn state() -> SessionState {

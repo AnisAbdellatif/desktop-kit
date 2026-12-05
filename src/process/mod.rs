@@ -62,22 +62,26 @@ pub fn list() -> Result<Vec<ProcessInfo>> {
     ))
 }
 
-/// Terminates `pid` (exit code 1); with `tree`, its descendants first. `NotFound` if it is gone.
-#[cfg(windows)]
+/// Terminates `pid` (Windows: exit code 1; Linux and macOS: SIGKILL); with `tree`, its
+/// descendants first. `NotFound` if it is gone, and for 0 and pids above `i32::MAX`.
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 pub fn kill(pid: u32, tree: bool) -> Result<()> {
-    windows::kill(pid, tree)
+    if !valid_pid(pid) {
+        return Err(crate::Error::NotFound(format!("no process {pid}")));
+    }
+    #[cfg(windows)]
+    return windows::kill(pid, tree);
+    #[cfg(target_os = "linux")]
+    return linux::kill(pid, tree);
+    #[cfg(target_os = "macos")]
+    return macos::kill(pid, tree);
 }
 
-/// Terminates `pid` (SIGKILL); with `tree`, its descendants first. `NotFound` if it is gone.
-#[cfg(target_os = "linux")]
-pub fn kill(pid: u32, tree: bool) -> Result<()> {
-    linux::kill(pid, tree)
-}
-
-/// Terminates `pid`; with `tree`, its descendants first. `NotFound` if it is gone.
-#[cfg(target_os = "macos")]
-pub fn kill(pid: u32, tree: bool) -> Result<()> {
-    macos::kill(pid, tree)
+/// POSIX `kill()` reads 0 as "my process group" and -1 (`u32::MAX` cast to `pid_t`) as "every
+/// process I may signal"; no real process has these ids anywhere.
+#[cfg(any(windows, target_os = "linux", target_os = "macos", test))]
+fn valid_pid(pid: u32) -> bool {
+    pid != 0 && pid <= i32::MAX as u32
 }
 
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
@@ -109,6 +113,14 @@ pub(crate) fn unix_secs(filetime: u64) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn group_and_broadcast_pids_are_invalid() {
+        for pid in [0, i32::MAX as u32 + 1, u32::MAX] {
+            assert!(!valid_pid(pid), "{pid}");
+        }
+        assert!(valid_pid(1) && valid_pid(i32::MAX as u32));
+    }
 
     #[test]
     fn cpu_percent_is_a_share_of_all_cpus() {
